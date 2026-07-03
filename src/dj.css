@@ -1,0 +1,102 @@
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #101010;
+  color: #f0e6d2;
+  font-family: monospace;
+}
+
+.deck {
+  padding: 24px;
+}
+
+.deck-header h1 {
+  letter-spacing: 4px;
+}
+
+.deck-body {
+  gap: 20px;
+}
+
+.deck-body > div {
+  background: #1c1a17;
+  border: 2px solid #2f2a24;
+  border-radius: 6px;
+  padding: 12px;
+  min-width: 160px;
+}
+
+.deck button {
+  font-family: inherit;
+  color: #f0e6d2;
+  background: #4a3f33;
+  border: 2px solid #6b5a47;
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
+  margin: 2px;
+}
+
+.deck button:hover {
+  background: #5a4b3c;
+}
+
+.deck input {
+  font-family: inherit;
+  background: #0f0e0c;
+  color: #f0e6d2;
+  border: 2px solid #3a342c;
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+
+.deck table {
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+
+.deck th,
+.deck td {
+  padding: 2px 8px;
+  text-align: left;
+}
+
+.deck tbody tr {
+  cursor: pointer;
+}
+
+.deck tbody tr:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* DDR-style judgment flash shown at the end of a transition. */
+.judgment-flash {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 112px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  pointer-events: none;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.7);
+  animation: judgment-pop 1200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  z-index: 100;
+}
+
+.judgment-flash[data-judgment="PERFECT"] { color: #ffd54f; }
+.judgment-flash[data-judgment="GREAT"]   { color: #4fc3f7; }
+.judgment-flash[data-judgment="GOOD"]    { color: #81c784; }
+.judgment-flash[data-judgment="OK"]      { color: #ffb74d; }
+.judgment-flash[data-judgment="MISS"]    { color: #e57373; }
+
+@keyframes judgment-pop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  30%  { transform: translate(-50%, -50%) scale(1); }
+  75%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -55%) scale(1); }
+}

@@ -47,9 +47,12 @@ export interface TransitionScoreBreakdown {
     transitionQuality: number;
 }
 
+// DDR-style feedback flashed at the end of a transition.
+export type Judgment = "PERFECT" | "GREAT" | "GOOD" | "OK" | "MISS";
+
 export interface TransitionScore {
     total: number; // 0..100
-    rating: string;
+    judgment: Judgment;
     breakdown: TransitionScoreBreakdown;
 }
 
@@ -129,12 +132,12 @@ function transitionQuality(type: string): number {
     return TRANSITION_QUALITY[type.toLowerCase().trim()] ?? 0.5;
 }
 
-function ratingFor(total: number): string {
-    if (total >= 85) return "Seamless";
-    if (total >= 70) return "Smooth";
-    if (total >= 50) return "Rough";
-    if (total >= 30) return "Messy";
-    return "Crowd killer";
+export function judgmentFor(total: number): Judgment {
+    if (total >= 90) return "PERFECT";
+    if (total >= 75) return "GREAT";
+    if (total >= 55) return "GOOD";
+    if (total >= 35) return "OK";
+    return "MISS";
 }
 
 // Full evaluation with a per-criterion breakdown, so the UI can show the DJ
@@ -168,7 +171,7 @@ export function evaluateTransition(transition: Transition): TransitionScore {
 
     const total = Math.round(clamp01(weighted) * 100);
 
-    return { total, rating: ratingFor(total), breakdown };
+    return { total, judgment: judgmentFor(total), breakdown };
 }
 
 // Objective score for a transition, 0 (crowd killer) to 100 (seamless).
