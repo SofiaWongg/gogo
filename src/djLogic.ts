@@ -11,6 +11,9 @@ export interface Track {
     artist: string;
     bpm: number;
     genre: string;
+    // Optional URL to the track's audio. When absent the deck can still be
+    // scored/planned; the audio engine simply has nothing to play.
+    audioUrl?: string;
 }
 
 export interface Transition {

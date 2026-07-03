@@ -5,9 +5,9 @@ import {
     Judgment,
     Track,
     Transition,
-    evaluateTransition,
     sampleTracks,
 } from './djLogic';
+import { AudioEngine } from './audio/audioEngine';
 
 const transitionTypes = [
     "Crossfade",
@@ -27,14 +27,18 @@ function Deck() {
     // DDR-style feedback flashed at the end of a transition. `key` bumps on each
     // flash so the pop animation restarts even for two identical judgments.
     const [judgment, setJudgment] = useState<{ label: Judgment; key: number } | null>(null);
+    const [mixing, setMixing] = useState(false);
     const flashId = useRef(0);
+    // One audio engine for the deck's lifetime. Constructing it is cheap — the
+    // AudioContext isn't created until the first transition runs (from a click).
+    const engine = useRef(new AudioEngine());
 
     useEffect(() => {
         setFilteredTracks(sampleTracks.filter((track) => track.name.toLowerCase().includes(search.toLowerCase())));
     }, [search]);
 
-    function submitTransition() {
-        if (!currentTrack || !trackB || !transitionType) return;
+    async function submitTransition() {
+        if (!currentTrack || !trackB || !transitionType || mixing) return;
 
         const submitted: Transition = {
             track_a: currentTrack.track,
@@ -43,13 +47,17 @@ function Deck() {
             transition_bpm: transitionBpm,
             transition_type: transitionType,
         };
-        const score = evaluateTransition(submitted);
+
+        // Play the transition through the audio engine. It resolves when the
+        // mix finishes, returning the objective score for what was performed.
+        setMixing(true);
+        const score = await engine.current.runTransition(submitted);
+        setMixing(false);
 
         // TODO(crowd merge): feed score.total into the crowd reaction once the
         // dance-floor logic lands so partygoer happiness responds to the mix.
 
-        // Flash the DDR-style judgment. In the full game this fires when the
-        // audio transition finishes; until playback lands it fires on submit.
+        // Flash the DDR-style judgment at the end of the transition.
         flashId.current += 1;
         setJudgment({ label: score.judgment, key: flashId.current });
 
@@ -141,7 +149,13 @@ function Deck() {
                         ))}
                     </div>
                 </div>
-                <button style={trackB && transitionBpm && transitionType ? { display: 'block' } : { display: 'none' }} onClick={submitTransition}>Submit Transition</button>
+                <button
+                    disabled={mixing}
+                    style={trackB && transitionBpm && transitionType ? { display: 'block' } : { display: 'none' }}
+                    onClick={submitTransition}
+                >
+                    {mixing ? 'Mixing…' : 'Submit Transition'}
+                </button>
             </div>
             {judgment && (
                 <div
