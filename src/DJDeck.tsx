@@ -1,6 +1,13 @@
 // React Component with DJ Deck for song selection
 import { useEffect, useState } from 'react';
-import { CurrentTrack, Track, Transition, sampleTracks } from './djLogic';
+import {
+    CurrentTrack,
+    Track,
+    Transition,
+    TransitionScore,
+    evaluateTransition,
+    sampleTracks,
+} from './djLogic';
 
 const transitionTypes = [
     "Crossfade",
@@ -16,6 +23,7 @@ function Deck() {
     const [currentTrack, setCurrentTrack] = useState<CurrentTrack | null>({track: sampleTracks[0], bpm: sampleTracks[0].bpm});
     const [trackB, setTrackB] = useState<Track | null>(null);
     const [transition, setTransition] = useState<Transition | null>(null);
+    const [score, setScore] = useState<TransitionScore | null>(null);
     const [transitionType, setTransitionType] = useState<string | null>(null);
     const [search, setSearch] = useState<string>("");
     const [filteredTracks, setFilteredTracks] = useState<Track[]>(sampleTracks);
@@ -26,13 +34,15 @@ function Deck() {
     }, [search]);
 
     function submitTransition() {
-        setTransition({
+        const submitted: Transition = {
             track_a: currentTrack?.track as Track,
             track_b: trackB as Track,
             current_track: currentTrack as CurrentTrack,
             transition_bpm: transitionBpm,
             transition_type: transitionType as string
-        });
+        };
+        setTransition(submitted);
+        setScore(evaluateTransition(submitted));
     }
 
     return (
@@ -116,6 +126,60 @@ function Deck() {
                     </div>
                 </div>
                 <button style={trackB && transitionBpm && transitionType ? { display: 'block' } : { display: 'none' }} onClick={submitTransition}>Submit Transition</button>
+            </div>
+            {score && transition && (
+                <ScoreCard score={score} transition={transition} />
+            )}
+        </div>
+    );
+}
+
+const BREAKDOWN_LABELS: Record<keyof TransitionScore['breakdown'], string> = {
+    trackBpmMatch: 'Track BPM match',
+    transitionBpmFit: 'Transition BPM fit',
+    genreCloseness: 'Genre closeness',
+    transitionQuality: 'Transition quality',
+};
+
+function ratingColor(total: number): string {
+    if (total >= 85) return '#4caf50';
+    if (total >= 70) return '#8bc34a';
+    if (total >= 50) return '#ffc107';
+    if (total >= 30) return '#ff9800';
+    return '#f44336';
+}
+
+function ScoreCard({ score, transition }: { score: TransitionScore; transition: Transition }) {
+    const color = ratingColor(score.total);
+    return (
+        <div className="score-card" style={{ marginTop: 24, maxWidth: 420 }}>
+            <h2>Transition Score</h2>
+            <p style={{ margin: '4px 0', opacity: 0.8 }}>
+                {transition.track_a.name} → {transition.track_b.name} · {transition.transition_type} · {transition.transition_bpm} BPM
+            </p>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+                <span style={{ fontSize: 48, fontWeight: 'bold', color }}>{score.total}</span>
+                <span style={{ fontSize: 20, color }}>{score.rating}</span>
+            </div>
+            <div className="score-breakdown" style={{ marginTop: 12 }}>
+                {(Object.keys(score.breakdown) as (keyof TransitionScore['breakdown'])[]).map((key) => (
+                    <div key={key} style={{ marginBottom: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                            <span>{BREAKDOWN_LABELS[key]}</span>
+                            <span>{Math.round(score.breakdown[key] * 100)}</span>
+                        </div>
+                        <div style={{ height: 8, background: 'rgba(255,255,255,0.15)', borderRadius: 4 }}>
+                            <div
+                                style={{
+                                    height: '100%',
+                                    width: `${score.breakdown[key] * 100}%`,
+                                    background: color,
+                                    borderRadius: 4,
+                                }}
+                            />
+                        </div>
+                    </div>
+                ))}
             </div>
         </div>
     );
