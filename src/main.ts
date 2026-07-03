@@ -12,8 +12,9 @@ const CHAR_DISPLAY_HEIGHT = CHARACTER_HEIGHT * CHAR_DISPLAY_SCALE;
 const WALK_SPEED = 4; // canvas px per frame
 const WALK_FRAME_INTERVAL_MS = 150;
 const EDGE_MARGIN = 40;
-const ROUND_DURATION_MS = 30_000;
-const ROUND_LOW_TIME_MS = 8_000;
+const ROUND_DURATION_MS = 10_000; // temporary shorter round for testing
+const ROUND_LOW_TIME_MS = 3_000;
+const NEW_ARRIVALS_PER_ROUND = 2;
 
 // Bar/counter + velvet-rope area in the source image (1050x630), scaled up by
 // BACKGROUND_SCALE. Partygoers may not stop here.
@@ -65,6 +66,7 @@ let lastWalkFrameTime = 0;
 let lastFrameTimestamp = 0;
 let roundActive = false;
 let roundTimeRemainingMs = 0;
+let songChosenThisRound = false;
 
 const effects = new DanceFloorEffects();
 const effectsToggles: EffectsToggles = { lasers: false, disco: false };
@@ -93,6 +95,25 @@ function renderLoop(timestamp: number): void {
   if (roundActive) {
     roundTimeRemainingMs = Math.max(0, roundTimeRemainingMs - dt);
     updateTimerBar();
+
+    if (roundTimeRemainingMs <= 0) {
+      if (songChosenThisRound && game) {
+        game.advance_round();
+        if (game.status === "playing") {
+          spawnNewArrivals(NEW_ARRIVALS_PER_ROUND);
+          syncSpriteActions();
+          updateStatus();
+          startRoundTimer();
+        } else {
+          endRoundTimer();
+          resetBoard();
+          resetControlsForGameEnd();
+          updateStatus();
+        }
+      } else {
+        handleRoundTimeout();
+      }
+    }
   }
 
   drawBackground();
@@ -186,6 +207,16 @@ function spawnPartygoerSprite(partygoer: Partygoer, image: CharacterConfig): voi
   });
 }
 
+function spawnNewArrivals(count: number): void {
+  if (!game) return;
+
+  for (let i = 0; i < count; i++) {
+    const { partygoer, image } = createPartygoer();
+    game.add_partygoer(partygoer);
+    spawnPartygoerSprite(partygoer, image);
+  }
+}
+
 function modeForAction(action: PartygoerAction): CharacterMode | null {
   switch (action) {
     case PartygoerAction.DANCE:
@@ -235,6 +266,7 @@ const BOARD: Song[] = [
 let game: Game | null = null;
 
 startButton.addEventListener("click", () => {
+  sprites = [];
   game = new Game(OPENING_SONG, BOARD);
   const { partygoer, image } = createPartygoer();
   game.start(partygoer);
@@ -257,6 +289,8 @@ function updateStatus(): void {
 function startRoundTimer(): void {
   roundActive = true;
   roundTimeRemainingMs = ROUND_DURATION_MS;
+  songChosenThisRound = false;
+  nextSongButton.classList.remove("pressed");
   timerBarWrap.style.display = "block";
   updateTimerBar();
 }
@@ -272,27 +306,65 @@ function endRoundTimer(): void {
   timerBarWrap.style.display = "none";
 }
 
+// Called when a round expires without the player having chosen a new song
+// at any point during it: the crowd was left hanging, so the night ends here.
+function handleRoundTimeout(): void {
+  if (!game) return;
+
+  game.status = "lost";
+  game.clurb.partygoers = [];
+  endRoundTimer();
+  resetBoard();
+  updateStatus();
+  resetControlsForGameEnd();
+}
+
+// Clears the dance floor and switches off every effect, used when a game
+// ends without the player resetting the round themselves.
+function resetBoard(): void {
+  sprites = [];
+
+  for (const key of Object.keys(effectsToggles) as (keyof EffectsToggles)[]) {
+    effectsToggles[key] = false;
+    effectButtons[key]?.classList.remove("active");
+  }
+
+  bartender.setHappy(false);
+  bartenderButton.classList.remove("active");
+  bartenderButton.textContent = "🍸 Hype Bartender";
+}
+
+function resetControlsForGameEnd(): void {
+  startButton.textContent = "Start Game";
+  startButton.disabled = false;
+  nextSongButton.style.display = "none";
+  nextSongButton.classList.remove("pressed");
+}
+
 let boardIndex = 0;
 
+// Applies the chosen song's effect on the crowd right away, but does not
+// advance the round clock or reset the timer — that only happens once the
+// timer actually runs out, and only because a song was picked this round.
+// The button stays visually pressed the whole time as a reminder.
 nextSongButton.addEventListener("click", () => {
-  if (!game || game.status !== "playing") return;
+  if (!game || game.status !== "playing" || !roundActive) return;
 
   const song = BOARD[boardIndex % BOARD.length];
   boardIndex += 1;
 
-  game.choose_song(song);
+  game.apply_song(song);
+  songChosenThisRound = true;
+  nextSongButton.classList.add("pressed");
   syncSpriteActions();
   updateStatus();
-
-  if (game.status === "playing") {
-    startRoundTimer();
-  } else {
-    endRoundTimer();
-  }
 });
+
+const effectButtons: Partial<Record<keyof EffectsToggles, HTMLButtonElement>> = {};
 
 function bindEffectToggle(buttonId: string, key: keyof EffectsToggles): void {
   const button = document.getElementById(buttonId) as HTMLButtonElement;
+  effectButtons[key] = button;
   button.addEventListener("click", () => {
     effectsToggles[key] = !effectsToggles[key];
     button.classList.toggle("active", effectsToggles[key]);

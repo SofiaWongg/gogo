@@ -59,20 +59,6 @@
         border-radius: 4px;
         font-size: 13px;
       }
-      #next-song-button {
-        font-family: inherit;
-        font-size: 16px;
-        letter-spacing: 1px;
-        color: #f0e6d2;
-        background: #4a3f33;
-        border: 3px solid #6b5a47;
-        border-radius: 4px;
-        padding: 10px 24px;
-        cursor: pointer;
-      }
-      #next-song-button:hover {
-        background: #5a4b3c;
-      }
       #timer-bar-wrap {
         width: 200px;
         height: 12px;
@@ -115,6 +101,12 @@
         border-color: #9b82ea;
         color: #fff;
       }
+      .fx-button.pressed {
+        background: #2fb8a6;
+        border-color: #3fd9c4;
+        color: #10201d;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+      }
     </style>
   </head>
   <body>
@@ -122,12 +114,12 @@
       <canvas id="scene" width="256" height="256"></canvas>
       <div class="overlay">
         <button id="start-button" type="button">Start Game</button>
-        <button id="next-song-button" type="button" style="display: none">Next Song</button>
         <div id="timer-bar-wrap" style="display: none"><div id="timer-bar-fill"></div></div>
         <div id="status"></div>
       </div>
     </div>
     <div class="effects-panel">
+      <button id="next-song-button" class="fx-button" type="button" style="display: none">🎵 Next Song</button>
       <button id="fx-lasers" class="fx-button" type="button">⚡ Lasers</button>
       <button id="fx-disco" class="fx-button" type="button">🪩 Disco</button>
       <button id="bartender-toggle" class="fx-button" type="button">🍸 Hype Bartender</button>

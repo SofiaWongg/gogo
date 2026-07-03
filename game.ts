@@ -30,15 +30,22 @@ export class Game {
         this.clurb.partygoers.push(partygoer);
     }
 
-    // 30s of gameplay: user picks a song from the board; the crowd reacts and
-    // the game checks whether the night is won or lost
-    choose_song(song: Song): void {
+    // Applies a song pick immediately: the crowd reacts and the score
+    // updates, but the round clock doesn't move yet. A player can call this
+    // as many times as they like within a round to change their pick.
+    apply_song(song: Song): void {
         if (this.status !== "playing") return;
 
         this.score += this.calculate_round_score(song);
 
         this.clurb.change_song(song);
         this.clurb.run_game_loop();
+    }
+
+    // Advances the round clock once the round actually ends, and checks
+    // whether the night is won or lost.
+    advance_round(): void {
+        if (this.status !== "playing") return;
 
         this.time_elapsed += ROUND_SECONDS;
 
