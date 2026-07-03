@@ -45,7 +45,12 @@
         flex-direction: column;
         align-items: center;
       }
-      #dance-toggle {
+      .mode-buttons {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .mode-toggle {
         font-family: inherit;
         font-size: 14px;
         letter-spacing: 1px;
@@ -56,10 +61,10 @@
         padding: 8px 20px;
         cursor: pointer;
       }
-      #dance-toggle:hover {
+      .mode-toggle:hover {
         background: #5a4b3c;
       }
-      #dance-toggle.active {
+      .mode-toggle.active {
         background: #7b5fd6;
         border-color: #9b82ea;
       }
@@ -67,7 +72,11 @@
   </head>
   <body>
     <div class="page">
-      <button id="dance-toggle" type="button">Dance</button>
+      <div class="mode-buttons">
+        <button id="dance-toggle" class="mode-toggle" type="button" data-mode="dance">Dance</button>
+        <button id="shuffle-toggle" class="mode-toggle" type="button" data-mode="shuffle">Shuffle</button>
+        <button id="cry-toggle" class="mode-toggle" type="button" data-mode="cry">Cry</button>
+      </div>
       <div class="grid" id="grid"></div>
     </div>
     <script type="module" src="/src/characters-gallery.ts"></script>

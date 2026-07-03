@@ -10,6 +10,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 24px;
         background: #101010;
       }
       canvas {
@@ -17,11 +18,120 @@
         image-rendering: crisp-edges;
         max-width: 95vw;
         max-height: 95vh;
+        display: block;
+      }
+      .scene-wrap {
+        position: relative;
+      }
+      .overlay {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-family: monospace;
+      }
+      #start-button {
+        font-family: inherit;
+        font-size: 16px;
+        letter-spacing: 1px;
+        color: #f0e6d2;
+        background: #4a3f33;
+        border: 3px solid #6b5a47;
+        border-radius: 4px;
+        padding: 10px 24px;
+        cursor: pointer;
+      }
+      #start-button:hover:not(:disabled) {
+        background: #5a4b3c;
+      }
+      #start-button:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+      #status {
+        color: #fff;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 13px;
+      }
+      #next-song-button {
+        font-family: inherit;
+        font-size: 16px;
+        letter-spacing: 1px;
+        color: #f0e6d2;
+        background: #4a3f33;
+        border: 3px solid #6b5a47;
+        border-radius: 4px;
+        padding: 10px 24px;
+        cursor: pointer;
+      }
+      #next-song-button:hover {
+        background: #5a4b3c;
+      }
+      #timer-bar-wrap {
+        width: 200px;
+        height: 12px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 2px solid #6b5a47;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      #timer-bar-fill {
+        height: 100%;
+        width: 100%;
+        background: #2fb8a6;
+        transition: width 0.1s linear, background-color 0.2s linear;
+      }
+      #timer-bar-fill.low {
+        background: #d94f4f;
+      }
+      .effects-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .fx-button {
+        font-family: monospace;
+        font-size: 14px;
+        letter-spacing: 1px;
+        color: #f0e6d2;
+        background: #4a3f33;
+        border: 3px solid #6b5a47;
+        border-radius: 4px;
+        padding: 10px 16px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .fx-button:hover {
+        background: #5a4b3c;
+      }
+      .fx-button.active {
+        background: #7b5fd6;
+        border-color: #9b82ea;
+        color: #fff;
       }
     </style>
   </head>
   <body>
-    <canvas id="scene" width="256" height="256"></canvas>
+    <div class="scene-wrap">
+      <canvas id="scene" width="256" height="256"></canvas>
+      <div class="overlay">
+        <button id="start-button" type="button">Start Game</button>
+        <button id="next-song-button" type="button" style="display: none">Next Song</button>
+        <div id="timer-bar-wrap" style="display: none"><div id="timer-bar-fill"></div></div>
+        <div id="status"></div>
+      </div>
+    </div>
+    <div class="effects-panel">
+      <button id="fx-lasers" class="fx-button" type="button">⚡ Lasers</button>
+      <button id="fx-disco" class="fx-button" type="button">🪩 Disco</button>
+      <button id="bartender-toggle" class="fx-button" type="button">🍸 Hype Bartender</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

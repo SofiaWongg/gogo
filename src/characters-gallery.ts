@@ -1,4 +1,4 @@
-import { CHARACTER_HEIGHT, CHARACTER_WIDTH, CHARACTERS, drawCharacter } from "./characters";
+import { CharacterMode, CHARACTER_HEIGHT, CHARACTER_WIDTH, CHARACTERS, drawCharacter } from "./characters";
 
 const grid = document.getElementById("grid");
 
@@ -6,7 +6,7 @@ if (!grid) {
   throw new Error("Grid container not found");
 }
 
-const dancers: { ctx: CanvasRenderingContext2D; character: (typeof CHARACTERS)[number]; phase: number }[] = [];
+const performers: { ctx: CanvasRenderingContext2D; character: (typeof CHARACTERS)[number]; phase: number }[] = [];
 
 CHARACTERS.forEach((character, index) => {
   const card = document.createElement("div");
@@ -19,7 +19,7 @@ CHARACTERS.forEach((character, index) => {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     drawCharacter(ctx, character);
-    dancers.push({ ctx, character, phase: index });
+    performers.push({ ctx, character, phase: index });
   }
 
   const name = document.createElement("div");
@@ -31,44 +31,60 @@ CHARACTERS.forEach((character, index) => {
   grid.appendChild(card);
 });
 
-const DANCE_TICK_MS = 200;
+const TICK_MS = 200;
 let tick = 0;
-let danceInterval: ReturnType<typeof setInterval> | null = null;
+let animationInterval: ReturnType<typeof setInterval> | null = null;
+let activeMode: CharacterMode | null = null;
 
-const danceToggleEl = document.getElementById("dance-toggle");
-if (!(danceToggleEl instanceof HTMLButtonElement)) {
-  throw new Error("Dance toggle button not found");
-}
-const danceButton: HTMLButtonElement = danceToggleEl;
+const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".mode-toggle"));
 
-function startDancing(): void {
-  if (danceInterval !== null) return;
-  danceInterval = setInterval(() => {
-    tick += 1;
-    for (const { ctx, character, phase } of dancers) {
-      drawCharacter(ctx, character, tick + phase);
-    }
-  }, DANCE_TICK_MS);
-  danceButton.textContent = "Stop";
-  danceButton.classList.add("active");
-}
-
-function stopDancing(): void {
-  if (danceInterval !== null) {
-    clearInterval(danceInterval);
-    danceInterval = null;
+function startMode(mode: CharacterMode): void {
+  if (animationInterval !== null) {
+    clearInterval(animationInterval);
   }
-  for (const { ctx, character } of dancers) {
+
+  activeMode = mode;
+  animationInterval = setInterval(() => {
+    tick += 1;
+    for (const { ctx, character, phase } of performers) {
+      drawCharacter(ctx, character, tick + phase, mode);
+    }
+  }, TICK_MS);
+
+  for (const button of modeButtons) {
+    button.classList.toggle("active", button.dataset.mode === mode);
+    button.textContent = button.dataset.mode === mode ? "Stop" : (button.dataset.mode as string);
+  }
+}
+
+function stopMode(): void {
+  if (animationInterval !== null) {
+    clearInterval(animationInterval);
+    animationInterval = null;
+  }
+  activeMode = null;
+
+  for (const { ctx, character } of performers) {
     drawCharacter(ctx, character);
   }
-  danceButton.textContent = "Dance";
-  danceButton.classList.remove("active");
+
+  for (const button of modeButtons) {
+    button.classList.remove("active");
+    button.textContent = capitalize(button.dataset.mode ?? "");
+  }
 }
 
-danceButton.addEventListener("click", () => {
-  if (danceInterval === null) {
-    startDancing();
-  } else {
-    stopDancing();
-  }
-});
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+for (const button of modeButtons) {
+  button.addEventListener("click", () => {
+    const mode = button.dataset.mode as CharacterMode;
+    if (activeMode === mode) {
+      stopMode();
+    } else {
+      startMode(mode);
+    }
+  });
+}
