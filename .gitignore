@@ -1,4 +1,9 @@
 node_modules
+dist
+
+# Compiled JS emitted by tsc next to the TypeScript sources
+*.js
+
 .env
 .env.local
 .env.development.local
